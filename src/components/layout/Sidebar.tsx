@@ -291,13 +291,13 @@ export function Sidebar({ role, isOpen, onToggle }: SidebarProps) {
               </button>
 
               {/* Submenu with smooth height transition */}
-              <div
-                className={clsx(
-                  'transition-all duration-300 ease-in-out overflow-hidden',
-                  isExpanded && isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0',
-                  !isOpen && 'lg:max-h-0 lg:opacity-0'
-                )}
-              >
+             <div
+               className={clsx(
+                'transition-all duration-300 ease-in-out overflow-hidden',
+                isExpanded && isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0',
+                !isOpen && 'lg:max-h-0 lg:opacity-0'
+              )}
+            >
                 <div className="space-y-0.5 pl-3">
                   {group.items.map((item) => (
                     <div key={item.path}>
