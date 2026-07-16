@@ -62,39 +62,46 @@ interface CategoryConfig {
 function useCategoryConfig(kind: SparepartCategoryKind): CategoryConfig {
   const { data: sparepartTypes } = useSparepartTypes();
 
-  return useMemo(() => {
-    const types = sparepartTypes || [];
-    const findId = (name: string) => types.find((t) => t.name.toLowerCase() === name.toLowerCase())?.id || '';
-    const banId = findId('ban');
-    const oliId = findId('oli');
-    const filterId = findId('filter');
+return useMemo(() => {
+  const types = sparepartTypes || [];
 
-    const configs: Record<SparepartCategoryKind, CategoryConfig> = {
-      ban: {
-        kind: 'ban',
-        title: 'Data Ban',
-        description: 'Kelola data ban kendaraan',
-        icon: <Disc className="w-6 h-6" />,
-        typeIds: banId ? [banId] : [],
-      },
-      oli: {
-        kind: 'oli',
-        title: 'Data Oli',
-        description: 'Kelola data oli kendaraan',
-        icon: <Droplet className="w-6 h-6" />,
-        typeIds: oliId ? [oliId] : [],
-      },
-      filter: {
-        kind: 'filter',
-        title: 'Data Filter',
-        description: 'Kelola data filter kendaraan',
-        icon: <FilterIcon className="w-6 h-6" />,
-        typeIds: filterId ? [filterId] : [],
-      },
-    };
+  const findIds = (keyword: string) =>
+    types
+      .filter((t) =>
+        t.name.toLowerCase().includes(keyword.toLowerCase())
+      )
+      .map((t) => t.id);
 
-    return configs[kind];
-  }, [sparepartTypes, kind]);
+  const banIds = findIds('ban');
+  const oliIds = findIds('oli');
+  const filterIds = findIds('filter');
+
+  const configs: Record<SparepartCategoryKind, CategoryConfig> = {
+    ban: {
+      kind: 'ban',
+      title: 'Data Ban',
+      description: 'Kelola data ban kendaraan',
+      icon: <Disc className="w-6 h-6" />,
+      typeIds: banIds,
+    },
+    oli: {
+      kind: 'oli',
+      title: 'Data Oli',
+      description: 'Kelola data oli kendaraan',
+      icon: <Droplet className="w-6 h-6" />,
+      typeIds: oliIds,
+    },
+    filter: {
+      kind: 'filter',
+      title: 'Data Filter',
+      description: 'Kelola data filter kendaraan',
+      icon: <FilterIcon className="w-6 h-6" />,
+      typeIds: filterIds,
+    },
+  };
+
+  return configs[kind];
+}, [kind, sparepartTypes]);
 }
 
 const ITEMS_PER_PAGE = 10;
@@ -489,7 +496,8 @@ interface FormModalProps {
 
 function SparepartCategoryFormModal({
   isOpen, onClose, sparepart, kind, categories, suppliers, racks, sparepartTypes, onSave, isLoading,
-}: FormModalProps) {
+}: FormModalProps) 
+{
   const defaultSparepartTypeId = useMemo(() => {
     if (kind === 'ban') return sparepartTypes.find((t) => t.name.toLowerCase() === 'ban')?.id || '';
     if (kind === 'oli') return sparepartTypes.find((t) => t.name.toLowerCase() === 'oli')?.id || '';
