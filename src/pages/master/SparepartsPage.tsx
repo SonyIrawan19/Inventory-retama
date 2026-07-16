@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   Plus,
   Edit2,
@@ -483,6 +483,25 @@ function SparepartFormModal({
     current_stock: sparepart?.current_stock || 0,
     status: sparepart?.status || 'active',
   });
+  
+  useEffect(() => {
+    setFormData({
+      code: sparepart?.code || '',
+      name: sparepart?.name || '',
+      category_id: sparepart?.category_id || '',
+      brand: sparepart?.brand || '',
+      supplier_id: sparepart?.supplier_id || '',
+      truck_type_id: sparepart?.truck_type_id || '',
+      sparepart_type_id: sparepart?.sparepart_type_id || '',
+      buy_price: sparepart?.buy_price || 0,
+      sell_price: sparepart?.sell_price || 0,
+      rack_id: sparepart?.rack_id || '',
+      unit: sparepart?.unit || 'pcs',
+      min_stock: sparepart?.min_stock || 5,
+      current_stock: sparepart?.current_stock || 0,
+      status: sparepart?.status || 'active',
+    });
+  }, [sparepart, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

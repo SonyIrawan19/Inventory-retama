@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Phone, MapPin, UserCircle } from 'lucide-react';
 import {
   Card,
@@ -260,7 +260,13 @@ interface DriverFormModalProps {
   isLoading?: boolean;
 }
 
-function DriverFormModal({ isOpen, onClose, driver, onSave, isLoading }: DriverFormModalProps) {
+function DriverFormModal({
+  isOpen,
+  onClose,
+  driver,
+  onSave,
+  isLoading,
+}: DriverFormModalProps) {
   const [formData, setFormData] = useState({
     name: driver?.name || '',
     phone: driver?.phone || '',
@@ -268,30 +274,52 @@ function DriverFormModal({ isOpen, onClose, driver, onSave, isLoading }: DriverF
     status: driver?.status || 'active',
   });
 
+  useEffect(() => {
+    setFormData({
+      name: driver?.name || '',
+      phone: driver?.phone || '',
+      address: driver?.address || '',
+      status: driver?.status || 'active',
+    });
+  }, [driver, isOpen]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave(formData);
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={driver ? 'Edit Sopir' : 'Tambah Sopir'}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={driver ? 'Edit Sopir' : 'Tambah Sopir'}
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
           label="Nama Sopir"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          onChange={(e) =>
+            setFormData({ ...formData, name: e.target.value })
+          }
           required
         />
+
         <Input
           label="Nomor HP"
           value={formData.phone}
-          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+          onChange={(e) =>
+            setFormData({ ...formData, phone: e.target.value })
+          }
         />
+
         <Input
           label="Alamat"
           value={formData.address}
-          onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+          onChange={(e) =>
+            setFormData({ ...formData, address: e.target.value })
+          }
         />
+
         <Select
           label="Status"
           options={[
@@ -299,13 +327,24 @@ function DriverFormModal({ isOpen, onClose, driver, onSave, isLoading }: DriverF
             { value: 'inactive', label: 'Nonaktif' },
           ]}
           value={formData.status}
-          onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+          onChange={(e) =>
+            setFormData({ ...formData, status: e.target.value })
+          }
         />
+
         <div className="flex justify-end gap-2 pt-4">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+          >
             Batal
           </Button>
-          <Button type="submit" isLoading={isLoading}>
+
+          <Button
+            type="submit"
+            isLoading={isLoading}
+          >
             {driver ? 'Simpan Perubahan' : 'Tambah Sopir'}
           </Button>
         </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit2, Trash2, TruckIcon, History } from 'lucide-react';
 import {
@@ -297,6 +297,18 @@ function VehicleFormModal({
     status: vehicle?.status || 'active',
     notes: vehicle?.notes || '',
   });
+
+  useEffect(() => {
+    setFormData({
+      police_number: vehicle?.police_number || '',
+      truck_type_id: vehicle?.truck_type_id || '',
+      truck_brand: vehicle?.truck_brand || '',
+      year: vehicle?.year || '',
+      driver_id: vehicle?.driver_id || '',
+      status: vehicle?.status || 'active',
+      notes: vehicle?.notes || '',
+    });
+  }, [vehicle, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
