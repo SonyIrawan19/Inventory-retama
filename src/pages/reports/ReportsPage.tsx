@@ -237,7 +237,10 @@ export function ReportsPage() {
         };
       }
       case 'ban': {
-        const list = sp.filter((s) => s.ban_size || s.ban_type);
+        const list = sp.filter(
+  (s) =>
+    s.sparepart_type?.name?.toLowerCase().includes('ban')
+);
         return {
           headers: ['Kode','Nama','Merk','Ukuran','Jenis','DOT','Supplier','Harga Beli','Harga Jual','Stok','Masa Pakai (Bln)','Masa Pakai (KM)'],
           rows: list.map((s) => [
@@ -249,7 +252,10 @@ export function ReportsPage() {
         };
       }
       case 'oli': {
-        const list = sp.filter((s) => s.oli_sae || s.oli_volume);
+        const list = sp.filter(
+  (s) =>
+    s.sparepart_type?.name?.toLowerCase().includes('oli')
+);
         return {
           headers: ['Kode','Nama','Merk','SAE','Volume','Supplier','Harga Beli','Harga Jual','Stok','Satuan'],
           rows: list.map((s) => [
@@ -260,7 +266,10 @@ export function ReportsPage() {
         };
       }
       case 'filter': {
-        const list = sp.filter((s) => s.filter_part_number);
+        const list = sp.filter(
+  (s) =>
+    s.sparepart_type?.name?.toLowerCase().includes('filter')
+);
         return {
           headers: ['Kode','Nama','Merk','Part Number','Supplier','Harga Beli','Harga Jual','Stok','Satuan'],
           rows: list.map((s) => [

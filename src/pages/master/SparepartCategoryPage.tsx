@@ -498,12 +498,31 @@ function SparepartCategoryFormModal({
   isOpen, onClose, sparepart, kind, categories, suppliers, racks, sparepartTypes, onSave, isLoading,
 }: FormModalProps) 
 {
-  const defaultSparepartTypeId = useMemo(() => {
-    if (kind === 'ban') return sparepartTypes.find((t) => t.name.toLowerCase() === 'ban')?.id || '';
-    if (kind === 'oli') return sparepartTypes.find((t) => t.name.toLowerCase() === 'oli')?.id || '';
-    if (kind === 'filter') return sparepartTypes.find((t) => t.name.toLowerCase() === 'filter')?.id || '';
-    return sparepart?.sparepart_type_id || '';
-  }, [kind, sparepartTypes, sparepart]);
+const defaultSparepartTypeId = useMemo(() => {
+  if (kind === 'ban') {
+    return (
+      sparepartTypes.find((t) => t.name.toLowerCase() === 'ban')?.id || ''
+    );
+  }
+
+  if (kind === 'oli') {
+    return (
+      sparepartTypes.find((t) =>
+        t.name.toLowerCase().includes('oli')
+      )?.id || ''
+    );
+  }
+
+  if (kind === 'filter') {
+    return (
+      sparepartTypes.find((t) =>
+        t.name.toLowerCase().includes('filter')
+      )?.id || ''
+    );
+  }
+
+  return sparepart?.sparepart_type_id || '';
+}, [kind, sparepartTypes, sparepart]);
 
   const [formData, setFormData] = useState({
     code: sparepart?.code || '',
