@@ -312,16 +312,47 @@ export function ReportsPage() {
         };
       }
       case 'stock-out': {
-        const total = (stockOut||[]).reduce((s, r) => s + r.quantity * Number(r.sparepart?.sell_price||0), 0);
+        const total = (stockOut || []).reduce(
+          (s, r) => s + r.quantity * Number(r.sparepart?.sell_price || 0),
+          0
+        );
+
         return {
-          headers: ['Tanggal','Sparepart','Kode','Jumlah','Pemohon','Tujuan','Keperluan','Harga Jual','Total'],
-          rows: (stockOut||[]).map((s) => [
-            formatDate(s.date), s.sparepart?.name||'-', s.sparepart?.code||'-', s.quantity,
-            s.requester?.full_name||'-', s.destination||'-', s.purpose||'-',
-            Number(s.sparepart?.sell_price||0), s.quantity * Number(s.sparepart?.sell_price||0),
+          headers: [
+            'Tanggal',
+            'Sparepart',
+            'Kode',
+            'Jumlah',
+            'Pemohon',
+            'No Polisi',
+            'Supir',
+            'Tujuan',
+            'Keperluan',
+            'Harga Jual',
+            'Total',
+          ],
+
+          rows: (stockOut || []).map((s) => [
+            formatDate(s.date),
+            s.sparepart?.name || '-',
+            s.sparepart?.code || '-',
+            s.quantity,
+            s.requester?.full_name || '-',
+            s.vehicle?.police_number || '-',
+            s.driver?.name || '-',
+            s.destination || '-',
+            s.purpose || '-',
+            Number(s.sparepart?.sell_price || 0),
+            s.quantity * Number(s.sparepart?.sell_price || 0),
           ]),
-          totalRow: { label: 'Total', values: ['','','','','','','','', total] },
-          summaryValue: total, summaryLabel: 'Total Nilai Keluar',
+
+          totalRow: {
+            label: 'Total',
+            values: ['', '', '', '', '', '', '', '', '', '', total],
+          },
+
+          summaryValue: total,
+          summaryLabel: 'Total Nilai Keluar',
         };
       }
       case 'maintenance': {

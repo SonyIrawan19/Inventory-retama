@@ -370,27 +370,51 @@ export function useMaintenanceRecords(filters?: {
     queryFn: async () => {
       let query = supabase
         .from('maintenance_records')
-        .select(
-          '*, vehicle:vehicles(*, truck_type:truck_types(*), driver:drivers(*)), driver:drivers(*), truck_type:truck_types(*), created_by_user:user_profiles(*), items:maintenance_items(*, sparepart:spareparts(*))'
-        )
+        .select(`
+          *,
+          vehicle:vehicles(*, truck_type:truck_types(*), driver:drivers(*)),
+          driver:drivers(*),
+          truck_type:truck_types(*),
+          created_by_user:user_profiles(*),
+          items:maintenance_items(
+            *,
+            sparepart:spareparts(*)
+          )
+        `)
         .order('maintenance_date', { ascending: false });
 
       if (filters?.type) {
         query = query.eq('type', filters.type);
       }
+
       if (filters?.vehicleId) {
         query = query.eq('vehicle_id', filters.vehicleId);
       }
+
       if (filters?.startDate) {
         query = query.gte('maintenance_date', filters.startDate);
       }
+
       if (filters?.endDate) {
         query = query.lte('maintenance_date', filters.endDate);
       }
 
       const { data, error } = await query;
-      if (error) throw error;
-      return data as (MaintenanceRecord & { items?: (MaintenanceItem & { sparepart?: any })[] })[];
+
+      console.log("========== Maintenance ==========");
+      console.log("Filters :", filters);
+      console.log("Error   :", error);
+      console.log("Data    :", data);
+      console.log("================================");
+
+      if (error) {
+        console.error(error);
+        throw error;
+      }
+
+      return data as (MaintenanceRecord & {
+        items?: (MaintenanceItem & { sparepart?: any })[];
+      })[];
     },
   });
 }

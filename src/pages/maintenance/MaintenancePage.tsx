@@ -48,7 +48,13 @@ const MAIN_TABS: { type: MainTab; label: string; icon: React.ReactNode }[] = [
   { type: 'service', label: 'Jadwal Service', icon: <CalendarClock className="w-4 h-4" /> },
 ];
 
-const MAINT_TABS: { type: MaintenanceType; label: string; icon: React.ReactNode }[] = [
+const MAINT_TABS: {
+  type: MaintenanceType | 'all';
+  label: string;
+  icon: React.ReactNode;
+}[] = [
+  { type: 'all', label: 'Semua', icon: <Wrench className="w-4 h-4" /> },
+
   { type: 'oli_mesin', label: 'Ganti Oli Mesin', icon: <Droplet className="w-4 h-4" /> },
   { type: 'oli_gardan', label: 'Ganti Oli Gardan', icon: <Droplet className="w-4 h-4" /> },
   { type: 'oli_persneleng', label: 'Ganti Oli Persneleng', icon: <Droplet className="w-4 h-4" /> },
@@ -70,8 +76,10 @@ const MAINT_TABS: { type: MaintenanceType; label: string; icon: React.ReactNode 
 export function MaintenancePage() {
   const user = useAuthStore((s) => s.user);
   const role = user?.role;
+
   const [activeMainTab, setActiveMainTab] = useState<MainTab>('maintenance');
-  const [activeTab, setActiveTab] = useState<MaintenanceType>('oli_mesin');
+  const [activeTab, setActiveTab] = useState<MaintenanceType | 'all'>('all');
+
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSparepartType, setFilterSparepartType] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -81,13 +89,15 @@ export function MaintenancePage() {
   const [editTarget, setEditTarget] = useState<any>(null);
   const [showDetail, setShowDetail] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+
   const itemsPerPage = 10;
 
   const { data: records, isLoading } = useMaintenanceRecords({
-    type: activeTab,
+    type: activeTab === 'all' ? undefined : activeTab,
     startDate: startDate || undefined,
     endDate: endDate || undefined,
   });
+
   const { data: vehicles } = useVehicles();
   const { data: drivers } = useDrivers();
   const { data: truckTypes } = useTruckTypes();
@@ -104,13 +114,21 @@ export function MaintenancePage() {
       r.invoice_number?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.vehicle?.police_number?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.driver?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+
     if (!matchSearch) return false;
+
     if (filterSparepartType) {
-      const hasType = r.items?.some((it: any) => it.sparepart?.sparepart_type_id === filterSparepartType);
+      const hasType = r.items?.some(
+        (it: any) => it.sparepart?.sparepart_type_id === filterSparepartType
+      );
+
       if (!hasType) return false;
     }
+
     return true;
   });
+
+  // lanjutkan kode di bawah...
 
   const totalPages = Math.ceil((filtered?.length || 0) / itemsPerPage);
   const paginated = filtered?.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
@@ -267,10 +285,10 @@ export function MaintenancePage() {
             />
           )}
 
-          <MaintenanceFormModal
+            <MaintenanceFormModal
             isOpen={showModal}
             onClose={() => setShowModal(false)}
-            defaultType={activeTab}
+            defaultType={activeTab === 'all' ? 'oli_mesin' : activeTab}
             vehicles={vehicles || []}
             drivers={drivers || []}
             truckTypes={truckTypes || []}
@@ -367,16 +385,66 @@ interface MaintenanceFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultType: MaintenanceType;
-  vehicles: { id: string; police_number: string; truck_type_id: string | null; driver_id: string | null; truck_type?: { name: string } | null; driver?: { name: string } | null }[];
-  drivers: { id: string; name: string }[];
-  truckTypes: { id: string; name: string }[];
-  spareparts: { id: string; code: string; name: string; current_stock: number; unit: string; buy_price: number }[];
-  maintenanceTypes?: { id: string; name: string }[];
+
+  vehicles: {
+    id: string;
+    police_number: string;
+    truck_type_id: string | null;
+    driver_id: string | null;
+    truck_type?: { name: string } | null;
+    driver?: { name: string } | null;
+  }[];
+
+  drivers: {
+    id: string;
+    name: string;
+  }[];
+
+  truckTypes: {
+    id: string;
+    name: string;
+  }[];
+
+  spareparts: {
+    id: string;
+    code: string;
+    name: string;
+    current_stock: number;
+    unit: string;
+    buy_price: number;
+  }[];
+
+  maintenanceTypes?: {
+    id: string;
+    name: string;
+  }[];
+
   editData?: any;
+
   onSave: (payload: {
-    record: { invoice_number: string; vehicle_id: string; driver_id: string | null; truck_type_id: string | null; type: MaintenanceType; maintenance_date: string; kilometer: number | null; technician: string | null; cost: number | null; status: MaintenanceStatus; notes: string | null };
-    items: { sparepart_id: string; quantity: number }[];
+    record: {
+      invoice_number: string;
+      vehicle_id: string;
+      driver_id: string | null;
+      truck_type_id: string | null;
+
+      type: MaintenanceType;
+      maintenance_type_id: string | null;
+
+      maintenance_date: string;
+      kilometer: number | null;
+      technician: string | null;
+      cost: number | null;
+      status: MaintenanceStatus;
+      notes: string | null;
+    };
+
+    items: {
+      sparepart_id: string;
+      quantity: number;
+    }[];
   }) => void;
+
   isLoading?: boolean;
 }
 
@@ -425,21 +493,24 @@ function MaintenanceFormModal({
     }
     onSave({
       record: {
-        invoice_number: formData.invoice_number,
-        vehicle_id: formData.vehicle_id,
-        driver_id: formData.driver_id || null,
-        truck_type_id: formData.truck_type_id || null,
-        type: formData.type,
-        maintenance_date: formData.maintenance_date,
-        kilometer: formData.kilometer ? Number(formData.kilometer) : null,
-        technician: formData.technician || null,
-        cost: formData.cost ? Number(formData.cost) : null,
-        status: formData.status,
-        notes: formData.notes || null,
-      },
-      items: validItems,
-    });
-  };
+      invoice_number: formData.invoice_number,
+      vehicle_id: formData.vehicle_id,
+      driver_id: formData.driver_id || null,
+      truck_type_id: formData.truck_type_id || null,
+
+      type: formData.type,
+      maintenance_type_id: null,
+
+      maintenance_date: formData.maintenance_date,
+      kilometer: formData.kilometer ? Number(formData.kilometer) : null,
+      technician: formData.technician || null,
+      cost: formData.cost ? Number(formData.cost) : null,
+      status: formData.status,
+      notes: formData.notes || null,
+    },
+    items: validItems,
+  });
+};
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editData ? 'Edit Maintenance' : 'Tambah Maintenance'} size="xl">
