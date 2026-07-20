@@ -65,16 +65,33 @@ function useCategoryConfig(kind: SparepartCategoryKind): CategoryConfig {
 return useMemo(() => {
   const types = sparepartTypes || [];
 
-  const findIds = (keyword: string) =>
-    types
-      .filter((t) =>
-        t.name.toLowerCase().includes(keyword.toLowerCase())
-      )
-      .map((t) => t.id);
+const findIds = (keyword: string) => {
+  const key = keyword.toLowerCase();
 
-  const banIds = findIds('ban');
-  const oliIds = findIds('oli');
-  const filterIds = findIds('filter');
+  return types
+    .filter((t) => {
+      const name = t.name.toLowerCase();
+
+      switch (key) {
+        case 'ban':
+          return name === 'ban' || name.startsWith('ban ');
+
+        case 'oli':
+          return name === 'oli' || name.startsWith('oli ');
+
+        case 'filter':
+          return name === 'filter' || name.startsWith('filter ');
+
+        default:
+          return false;
+      }
+    })
+    .map((t) => t.id);
+};
+
+const banIds = findIds('ban');
+const oliIds = findIds('oli');
+const filterIds = findIds('filter');
 
   const configs: Record<SparepartCategoryKind, CategoryConfig> = {
     ban: {
@@ -499,27 +516,32 @@ function SparepartCategoryFormModal({
 }: FormModalProps) 
 {
 const defaultSparepartTypeId = useMemo(() => {
-  if (kind === 'ban') {
-    return (
-      sparepartTypes.find((t) => t.name.toLowerCase() === 'ban')?.id || ''
-    );
-  }
+ if (kind === 'ban') {
+  return (
+    sparepartTypes.find((t) => {
+      const name = t.name.toLowerCase();
+      return name === 'ban' || name.startsWith('ban ');
+    })?.id || ''
+  );
+}
 
-  if (kind === 'oli') {
-    return (
-      sparepartTypes.find((t) =>
-        t.name.toLowerCase().includes('oli')
-      )?.id || ''
-    );
-  }
+if (kind === 'oli') {
+  return (
+    sparepartTypes.find((t) => {
+      const name = t.name.toLowerCase();
+      return name.startsWith('oli ');
+    })?.id || ''
+  );
+}
 
-  if (kind === 'filter') {
-    return (
-      sparepartTypes.find((t) =>
-        t.name.toLowerCase().includes('filter')
-      )?.id || ''
-    );
-  }
+if (kind === 'filter') {
+  return (
+    sparepartTypes.find((t) => {
+      const name = t.name.toLowerCase();
+      return name === 'filter' || name.startsWith('filter ');
+    })?.id || ''
+  );
+}
 
   return sparepart?.sparepart_type_id || '';
 }, [kind, sparepartTypes, sparepart]);
