@@ -657,12 +657,17 @@ if (kind === 'filter') {
           </div>
           </>
         )}
-        {kind === 'oli' && (
-          <div className="grid grid-cols-2 gap-4">
-            <Input label="SAE / Viskositas" value={formData.oli_sae} onChange={(e) => setFormData({ ...formData, oli_sae: e.target.value })} placeholder="Contoh: 15W-40" />
-            <Input label="Volume" value={formData.oli_volume} onChange={(e) => setFormData({ ...formData, oli_volume: e.target.value })} placeholder="Contoh: 4L, 20L" />
-          </div>
-        )}
+        <Input
+          label="Volume"
+          value={formData.oli_volume}
+          onChange={(e) =>
+            setFormData({
+              ...formData,
+              oli_volume: e.target.value.replace(',', '.'),
+            })
+          }
+          placeholder="Contoh: 1,5 atau 20"
+        />
         {kind === 'filter' && (
           <Input label="Nomor Part" value={formData.filter_part_number} onChange={(e) => setFormData({ ...formData, filter_part_number: e.target.value })} placeholder="Contoh: WIX 51348" />
         )}

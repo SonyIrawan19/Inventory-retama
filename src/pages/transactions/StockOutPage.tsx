@@ -245,62 +245,78 @@ export function StockOutPage() {
                   <TableHead>Tanggal</TableHead>
                   <TableHead>Sparepart</TableHead>
                   <TableHead align="right">Jumlah</TableHead>
+                  <TableHead align="right">Nominal</TableHead>
                   <TableHead>Pemohon</TableHead>
                   <TableHead>Nopol</TableHead>
                   <TableHead>Supir</TableHead>
                   <TableHead>Tujuan</TableHead>
                   <TableHead align="center">Aksi</TableHead>
-                </TableRow>
+                                  </TableRow>
               </TableHeader>
-              <TableBody>
-                {filteredData.map((item, idx) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <span className="font-mono text-xs text-gray-600 dark:text-gray-400">
-                        OUT-{String(stockOut!.length - idx).padStart(4, '0')}
-                      </span>
-                    </TableCell>
-                    <TableCell>{formatDate(item.date)}</TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{item.sparepart?.name}</p>
-                        <p className="text-xs text-gray-500">{item.sparepart?.code}</p>
+             <TableBody>
+              {filteredData.map((item, idx) => (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <span className="font-mono text-xs text-gray-600 dark:text-gray-400">
+                      OUT-{String(stockOut!.length - idx).padStart(4, '0')}
+                    </span>
+                  </TableCell>
+
+                  <TableCell>{formatDate(item.date)}</TableCell>
+
+                  <TableCell>
+                    <div>
+                      <p className="font-medium">{item.sparepart?.name}</p>
+                      <p className="text-xs text-gray-500">{item.sparepart?.code}</p>
+                    </div>
+                  </TableCell>
+
+                  <TableCell align="right">
+                    {item.quantity} {item.sparepart?.unit}
+                  </TableCell>
+
+                  <TableCell align="right" className="font-medium text-green-600">
+                    {formatCurrency(
+                      item.quantity * (item.sparepart?.sell_price || 0)
+                    )}
+                  </TableCell>
+
+                  <TableCell>{item.requester?.full_name || '-'}</TableCell>
+
+                  <TableCell>{item.vehicle?.police_number || '-'}</TableCell>
+
+                  <TableCell>{item.driver?.name || '-'}</TableCell>
+
+                  <TableCell>{item.destination || '-'}</TableCell>
+
+                  <TableCell align="center">
+                    {(user?.role === 'owner' || user?.role === 'admin') && (
+                      <div className="flex items-center justify-center gap-1">
+                        {canEdit(role, 'transaction') && (
+                          <button
+                            onClick={() => handleEdit(item)}
+                            className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                            title="Edit"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                        )}
+
+                        {canDelete(role, 'transaction') && (
+                          <button
+                            onClick={() => handleDelete(item)}
+                            className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                            title="Hapus"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
-                    </TableCell>
-                    <TableCell align="right">
-                      {item.quantity} {item.sparepart?.unit}
-                    </TableCell>
-                    <TableCell>{item.requester?.full_name || '-'}</TableCell>
-                    <TableCell>{item.vehicle?.police_number || '-'}</TableCell>
-                    <TableCell>{item.driver?.name || '-'}</TableCell>
-                    <TableCell>{item.destination || '-'}</TableCell>
-                    <TableCell align="center">
-                      {(user?.role === 'owner' || user?.role === 'admin') && (
-                        <div className="flex items-center justify-center gap-1">
-                          {canEdit(role, 'transaction') && (
-                            <button
-                              onClick={() => handleEdit(item)}
-                              className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                              title="Edit"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
-                          )}
-                          {canDelete(role, 'transaction') && (
-                            <button
-                              onClick={() => handleDelete(item)}
-                              className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                              title="Hapus"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
             </Table>
           </div>
         </Card>
