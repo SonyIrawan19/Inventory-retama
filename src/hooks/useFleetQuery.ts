@@ -427,40 +427,86 @@ export interface MaintenanceItemInput {
 
 export function useCreateMaintenance() {
   const qc = useQueryClient();
+
   return useMutation({
     mutationFn: async (payload: {
-      record: Omit<MaintenanceRecord, 'id' | 'created_at' | 'updated_at' | 'items' | 'vehicle' | 'driver' | 'truck_type' | 'created_by_user' | 'created_by'>;
+      record: Omit<
+        MaintenanceRecord,
+        'id' |
+        'created_at' |
+        'updated_at' |
+        'items' |
+        'vehicle' |
+        'driver' |
+        'truck_type' |
+        'created_by_user' |
+        'created_by'
+      >;
       items: MaintenanceItemInput[];
     }) => {
       await prepAudit();
+
       const user = useAuthStore.getState().user;
+
+      // 1. Simpan maintenance
       const { data: record, error: recErr } = await supabase
         .from('maintenance_records')
-        .insert({ ...payload.record, created_by: user?.id || null })
+        .insert({
+          ...payload.record,
+          created_by: user?.id || null,
+        })
         .select()
         .single();
+
       if (recErr) throw recErr;
 
       if (payload.items.length > 0) {
+        // 2. Simpan item maintenance
         const items = payload.items.map((it) => ({
           maintenance_record_id: record.id,
           sparepart_id: it.sparepart_id,
           quantity: it.quantity,
           replacement_type: it.replacement_type || null,
         }));
-        const { error: itemErr } = await supabase.from('maintenance_items').insert(items);
+
+        const { error: itemErr } = await supabase
+          .from('maintenance_items')
+          .insert(items);
+
         if (itemErr) throw itemErr;
+
+        // 3. Otomatis simpan ke Riwayat Pemakaian Sparepart
+        const usageHistory = payload.items.map((it) => ({
+          vehicle_id: record.vehicle_id,
+          driver_id: record.driver_id || null,
+          sparepart_id: it.sparepart_id,
+          quantity: it.quantity,
+          usage_date: record.maintenance_date,
+          kilometer: record.kilometer || null,
+          notes: record.notes || null,
+          created_by: user?.id || null,
+        }));
+
+        const { error: usageErr } = await supabase
+          .from('sparepart_usage_history')
+          .insert(usageHistory);
+
+        if (usageErr) throw usageErr;
       }
 
-      qc.invalidateQueries({ queryKey: ['maintenance-records'] });
-      qc.invalidateQueries({ queryKey: ['spareparts'] });
-      qc.invalidateQueries({ queryKey: ['stock-out'] });
       return record;
     },
+
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['maintenance-records'] });
       qc.invalidateQueries({ queryKey: ['spareparts'] });
       qc.invalidateQueries({ queryKey: ['stock-out'] });
+
+      // Refresh Riwayat Pemakaian Sparepart
+      qc.invalidateQueries({
+        queryKey: ['sparepart-usage-history'],
+      });
+
       qc.invalidateQueries({ queryKey: ['maintenance-reminders'] });
       qc.invalidateQueries({ queryKey: ['fleet-dashboard-stats'] });
     },

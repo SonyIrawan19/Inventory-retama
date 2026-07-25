@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../stores/authStore';
+
 import type {
+  MaintenanceRecord,
   SparepartUsageHistory,
   SparepartReplacementHistory,
   ServiceSchedule,
@@ -9,9 +11,13 @@ import type {
 
 async function prepAudit() {
   const user = useAuthStore.getState().user;
+
   if (user) {
     try {
-      await supabase.rpc('set_config', { name: 'app.current_user_id', value: user.id });
+      await supabase.rpc('set_config', {
+        name: 'app.current_user_id',
+        value: user.id,
+      });
     } catch {
       // ignore
     }
@@ -71,22 +77,34 @@ export function useSparepartUsageHistory(filters?: {
     },
   });
 }
-
 export function useCreateSparepartUsage() {
   const qc = useQueryClient();
+
   return useMutation({
     mutationFn: async (payload: Partial<SparepartUsageHistory>) => {
       await prepAudit();
+
       const user = useAuthStore.getState().user;
+
       const { data, error } = await supabase
         .from('sparepart_usage_history')
-        .insert({ ...payload, created_by: user?.id || null })
+        .insert({
+          ...payload,
+          created_by: user?.id || null,
+        })
         .select()
         .single();
+
       if (error) throw error;
+
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['sparepart-usage-history'] }),
+
+    onSuccess: () => {
+      qc.invalidateQueries({
+        queryKey: ['sparepart-usage-history'],
+      });
+    },
   });
 }
 

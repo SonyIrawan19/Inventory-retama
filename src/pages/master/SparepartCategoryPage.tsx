@@ -158,24 +158,98 @@ export function SparepartCategoryPage({ kind }: { kind: SparepartCategoryKind })
   const deleteMutation = useDeleteSparepart();
   const toast = useToast();
 
-  const filteredData = useMemo(() => {
-    if (!spareparts) return [];
-    if (!debouncedSearch.trim()) return spareparts;
-    const q = debouncedSearch.toLowerCase().trim();
-    return spareparts.filter(
-      (s) =>
-        s.name?.toLowerCase().includes(q) ||
-        s.code?.toLowerCase().includes(q) ||
-        s.brand?.toLowerCase().includes(q) ||
-        s.supplier?.name?.toLowerCase().includes(q) ||
-        s.rack?.name?.toLowerCase().includes(q) ||
-        s.sparepart_type?.name?.toLowerCase().includes(q) ||
-        s.category?.name?.toLowerCase().includes(q)
-    );
-  }, [spareparts, debouncedSearch]);
+const filteredData = useMemo(() => {
+  if (!spareparts) return [];
 
-  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
-  const paginatedData = filteredData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  // Khusus Data Ban:
+  // ban dengan stok 0 / habis tidak ditampilkan
+  const availableData = spareparts.filter((s) => {
+    if (kind === 'ban') {
+      return Number(s.current_stock || 0) > 0;
+    }
+
+    return true;
+  });
+
+  // Kalau search kosong, tampilkan semua data yang tersedia
+  if (!debouncedSearch.trim()) {
+    return availableData;
+  }
+
+  const q = debouncedSearch.toLowerCase().trim();
+
+  return availableData.filter(
+    (s) =>
+      s.name?.toLowerCase().includes(q) ||
+      s.code?.toLowerCase().includes(q) ||
+      s.brand?.toLowerCase().includes(q) ||
+      s.supplier?.name?.toLowerCase().includes(q) ||
+      s.rack?.name?.toLowerCase().includes(q) ||
+      s.sparepart_type?.name?.toLowerCase().includes(q) ||
+      s.category?.name?.toLowerCase().includes(q)
+  );
+}, [spareparts, debouncedSearch, kind]);
+
+// Pagination
+const totalPages = Math.ceil(
+  filteredData.length / ITEMS_PER_PAGE
+);
+
+const paginatedData = filteredData.slice(
+  (currentPage - 1) * ITEMS_PER_PAGE,
+  currentPage * ITEMS_PER_PAGE
+);
+
+// Total stok
+const totalStock = useMemo(() => {
+  return filteredData.reduce(
+    (total, item) => total + Number(item.current_stock || 0),
+    0
+  );
+}, [filteredData]);
+
+// Jumlah barang dengan stok menipis
+const lowStockCount = useMemo(() => {
+  return filteredData.filter(
+    (item) =>
+      Number(item.current_stock || 0) <
+      Number(item.min_stock || 0)
+  ).length;
+}, [filteredData]);
+
+// Ringkasan stok khusus Data Ban
+const tireStockSummary = useMemo(() => {
+  if (kind !== 'ban') return [];
+
+  const grouped = filteredData.reduce(
+    (acc, item) => {
+      const name = item.name?.trim() || 'Tanpa Nama';
+      const stock = Number(item.current_stock || 0);
+
+      if (!acc[name]) {
+        acc[name] = {
+          name,
+          totalStock: 0,
+        };
+      }
+
+      acc[name].totalStock += stock;
+
+      return acc;
+    },
+    {} as Record<
+      string,
+      {
+        name: string;
+        totalStock: number;
+      }
+    >
+  );
+
+  return Object.values(grouped)
+    .filter((item) => item.totalStock > 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}, [filteredData, kind]);
 
   const handleSave = async (data: Partial<Sparepart>) => {
     try {
@@ -305,17 +379,100 @@ export function SparepartCategoryPage({ kind }: { kind: SparepartCategoryKind })
               onChange={(e) => setFilterCategory(e.target.value)}
             />
           </div>
-          <div className="flex gap-2 mt-3">
-            <Button variant="outline" size="sm" onClick={() => handleExport('excel')}>
-              <FileSpreadsheet className="w-4 h-4 mr-1" /> Export Excel
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => handleExport('csv')}>
-              <Download className="w-4 h-4 mr-1" /> Export CSV
-            </Button>
-          </div>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mt-3">
+  {/* Tombol Export */}
+  <div className="flex gap-2">
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => handleExport('excel')}
+    >
+      <FileSpreadsheet className="w-4 h-4 mr-1" />
+      Export Excel
+    </Button>
+
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => handleExport('csv')}
+    >
+      <Download className="w-4 h-4 mr-1" />
+      Export CSV
+    </Button>
+  </div>
+
+  {/* Informasi Stok */}
+  <div className="flex items-center gap-3">
+    <div className="px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700">
+      <span className="text-sm text-gray-500 dark:text-gray-400">
+        Total Stok:
+      </span>
+
+      <span className="ml-2 font-bold text-gray-900 dark:text-gray-100">
+        {totalStock}
+      </span>
+    </div>
+
+    {lowStockCount > 0 && (
+      <div className="px-4 py-2 rounded-lg border border-red-200 dark:border-red-900">
+        <span className="text-sm text-red-600 dark:text-red-400">
+          Stok Menipis:
+        </span>
+
+        <span className="ml-2 font-bold text-red-600 dark:text-red-400">
+          {lowStockCount}
+        </span>
+      </div>
+    )}
+  </div>
+</div>
         </CardContent>
       </Card>
+{/* Ringkasan Stok Ban */}
+{kind === 'ban' && tireStockSummary.length > 0 && (
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+            Ringkasan Stok Ban
+          </h3>
 
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Total stok berdasarkan nama ban
+          </p>
+        </div>
+
+        <Badge variant="info">
+          {tireStockSummary.length} Jenis Ban
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        {tireStockSummary.map((item) => (
+          <div
+            key={item.name}
+            className="p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"
+          >
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {item.name}
+            </p>
+
+            <div className="flex items-end gap-1 mt-1">
+              <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">
+                {item.totalStock}
+              </span>
+
+              <span className="text-sm text-gray-500 dark:text-gray-400 mb-1">
+                pcs
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </CardContent>
+  </Card>
+)}
       {/* Table */}
       {paginatedData.length > 0 ? (
         <Card>

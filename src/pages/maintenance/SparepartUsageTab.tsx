@@ -35,7 +35,33 @@ import { exportToCSV, exportToExcel } from '../../lib/exportUtils';
 import type { SparepartUsageHistory } from '../../types/database';
 
 const ITEMS_PER_PAGE = 10;
+function getUsageDuration(usageDate: string) {
+  const start = new Date(`${usageDate}T00:00:00`);
+  const today = new Date();
 
+  start.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+
+  const diffTime = today.getTime() - start.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+
+  if (diffDays <= 1) {
+    return '1 hari';
+  }
+
+  if (diffDays < 30) {
+    return `${diffDays} hari`;
+  }
+
+  const months = Math.floor(diffDays / 30);
+  const days = diffDays % 30;
+
+  if (days === 0) {
+    return `${months} bulan`;
+  }
+
+  return `${months} bulan ${days} hari`;
+}
 export function SparepartUsageTab() {
   const [search, setSearch] = useState('');
   const [filterVehicle, setFilterVehicle] = useState('');
@@ -161,47 +187,106 @@ export function SparepartUsageTab() {
       {/* Table */}
       {paginated && paginated.length > 0 ? (
         <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tanggal</TableHead>
-                <TableHead>Nomor Kendaraan</TableHead>
-                <TableHead>Sopir</TableHead>
-                <TableHead>Jenis Sparepart</TableHead>
-                <TableHead>Nama Sparepart</TableHead>
-                <TableHead align="right">Jumlah</TableHead>
-                <TableHead align="right">Kilometer</TableHead>
-                <TableHead>Keterangan</TableHead>
-                <TableHead>User Input</TableHead>
-                <TableHead align="center">Aksi</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginated.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>{formatDate(r.usage_date)}</TableCell>
-                  <TableCell><span className="font-medium">{r.vehicle?.police_number || '-'}</span></TableCell>
-                  <TableCell>{r.driver?.name || '-'}</TableCell>
-                  <TableCell><Badge variant="info">{r.sparepart?.sparepart_type?.name || '-'}</Badge></TableCell>
-                  <TableCell>{r.sparepart?.name || '-'}</TableCell>
-                  <TableCell align="right">{r.quantity} {r.sparepart?.unit || ''}</TableCell>
-                  <TableCell align="right">{r.kilometer ? `${r.kilometer} km` : '-'}</TableCell>
-                  <TableCell className="max-w-xs truncate">{r.notes || '-'}</TableCell>
-                  <TableCell>{r.created_by_user?.full_name || '-'}</TableCell>
-                  <TableCell align="center">
-                    <div className="flex items-center justify-center gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => { setEditing(r); setShowModal(true); }}>
-                        <Edit2 className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => { setDeleteTarget(r); setDeleteError(null); }}>
-                        <Trash2 className="w-4 h-4 text-red-500" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+<Table>
+  <TableHeader>
+    <TableRow>
+      <TableHead>Tanggal</TableHead>
+      <TableHead>Nomor Kendaraan</TableHead>
+      <TableHead>Sopir</TableHead>
+      <TableHead>Jenis Sparepart</TableHead>
+      <TableHead>Kode Sparepart</TableHead>
+      <TableHead>Nama Sparepart</TableHead>
+
+      {/* BARU */}
+      <TableHead>Lama Pemakaian</TableHead>
+
+      <TableHead align="right">Jumlah</TableHead>
+      <TableHead align="right">Kilometer</TableHead>
+      <TableHead>Keterangan</TableHead>
+      <TableHead>User Input</TableHead>
+      <TableHead align="center">Aksi</TableHead>
+    </TableRow>
+  </TableHeader>
+
+  <TableBody>
+    {paginated.map((r) => (
+      <TableRow key={r.id}>
+        <TableCell>{formatDate(r.usage_date)}</TableCell>
+
+        <TableCell>
+          <span className="font-medium">
+            {r.vehicle?.police_number || '-'}
+          </span>
+        </TableCell>
+
+        <TableCell>{r.driver?.name || '-'}</TableCell>
+
+        <TableCell>
+          <Badge variant="info">
+            {r.sparepart?.sparepart_type?.name || '-'}
+          </Badge>
+        </TableCell>
+
+        <TableCell>
+          <span className="font-mono font-medium">
+            {r.sparepart?.code || '-'}
+          </span>
+        </TableCell>
+
+        <TableCell>
+          {r.sparepart?.name || '-'}
+        </TableCell>
+
+        {/* LAMA PEMAKAIAN */}
+        <TableCell>
+          {r.usage_date ? getUsageDuration(r.usage_date) : '-'}
+        </TableCell>
+
+        <TableCell align="right">
+          {r.quantity} {r.sparepart?.unit || ''}
+        </TableCell>
+
+        <TableCell align="right">
+          {r.kilometer ? `${r.kilometer} km` : '-'}
+        </TableCell>
+
+        <TableCell className="max-w-xs truncate">
+          {r.notes || '-'}
+        </TableCell>
+
+        <TableCell>
+          {r.created_by_user?.full_name || '-'}
+        </TableCell>
+
+        <TableCell align="center">
+          <div className="flex items-center justify-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setEditing(r);
+                setShowModal(true);
+              }}
+            >
+              <Edit2 className="w-4 h-4" />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setDeleteTarget(r);
+                setDeleteError(null);
+              }}
+            >
+              <Trash2 className="w-4 h-4 text-red-500" />
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+    ))}
+  </TableBody>
+</Table>
           {totalPages > 1 && (
             <div className="p-4 border-t border-gray-200 dark:border-gray-700">
               <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
