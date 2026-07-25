@@ -399,11 +399,37 @@ interface StockOutFormModalProps {
   editData: StockOut | null;
   onClose: () => void;
   onSave: (data: any) => void;
-  spareparts: { id: string; name: string; code: string; sell_price: number; current_stock: number; unit: string }[];
-  users: { id: string; full_name: string }[];
-  vehicles: { id: string; police_number: string; truck_brand: string }[];
-  drivers: { id: string; name: string }[];
-  currentUser: { id: string; full_name: string } | null;
+
+  spareparts: {
+    id: string;
+    name: string;
+    code: string;
+    sell_price: number;
+    current_stock: number;
+    unit: string;
+  }[];
+
+  users: {
+    id: string;
+    full_name: string;
+  }[];
+
+  vehicles: {
+    id: string;
+    police_number: string;
+    truck_brand: string | null;
+  }[];
+
+  drivers: {
+    id: string;
+    name: string;
+  }[];
+
+  currentUser: {
+    id: string;
+    full_name: string;
+  } | null;
+
   isLoading?: boolean;
 }
 
@@ -467,8 +493,24 @@ function StockOutFormModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isOverStock || !formData.sparepart_id) return;
-    onSave({ ...formData, quantity: Number(formData.quantity) });
+
+    const quantity = Number(
+      String(formData.quantity).replace(',', '.')
+    );
+
+    if (
+      !formData.sparepart_id ||
+      isNaN(quantity) ||
+      quantity <= 0 ||
+      (selectedSparepart && quantity > selectedSparepart.current_stock)
+    ) {
+      return;
+    }
+
+    onSave({
+      ...formData,
+      quantity,
+    });
   };
 
   return (
@@ -526,11 +568,21 @@ function StockOutFormModal({
         <div className="grid grid-cols-2 gap-4">
           <Input
             label="Jumlah"
-            type="number"
-            min="1"
-            max={selectedSparepart?.current_stock || 9999}
-            value={formData.quantity}
-            onChange={(e) => setFormData({ ...formData, quantity: Number(e.target.value) })}
+            type="text"
+            inputMode="decimal"
+            value={String(formData.quantity).replace('.', ',')}
+            onChange={(e) => {
+              const value = e.target.value;
+
+              // Hanya izinkan angka, koma, dan titik
+              if (/^\d*[,.]?\d*$/.test(value)) {
+                setFormData({
+                  ...formData,
+                  quantity: value as any,
+                });
+              }
+            }}
+            placeholder="Contoh: 1,5"
             required
           />
           <Select

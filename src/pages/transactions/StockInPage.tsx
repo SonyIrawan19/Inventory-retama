@@ -25,8 +25,6 @@ import {
   useDeleteStockIn,
   useSuppliers,
   useSpareparts,
-  useVehicles,
-  useDrivers,
   useAuth,
   useSparepartTypes,
 } from '../../hooks';
@@ -53,8 +51,6 @@ export function StockInPage() {
   const { data: stockIn, isLoading } = useStockIn({ startDate, endDate });
   const { data: suppliers } = useSuppliers();
   const { data: spareparts } = useSpareparts();
-  const { data: vehicles } = useVehicles();
-  const { data: drivers } = useDrivers();
   const { data: sparepartTypes } = useSparepartTypes();
   const createMutation = useCreateStockIn();
   const updateMutation = useUpdateStockIn();
@@ -339,8 +335,6 @@ export function StockInPage() {
         onSave={handleSave}
         suppliers={suppliers || []}
         spareparts={spareparts || []}
-        vehicles={vehicles || []}
-        drivers={drivers || []}
         isLoading={createMutation.isPending || updateMutation.isPending}
       />
 
@@ -397,9 +391,14 @@ interface StockInFormModalProps {
   onClose: () => void;
   onSave: (data: any) => void;
   suppliers: { id: string; name: string }[];
-  spareparts: { id: string; name: string; code: string; buy_price: number; current_stock: number; unit: string }[];
-  vehicles: { id: string; police_number: string; truck_brand: string }[];
-  drivers: { id: string; name: string }[];
+  spareparts: {
+    id: string;
+    name: string;
+    code: string;
+    buy_price: number;
+    current_stock: number;
+    unit: string;
+  }[];
   isLoading?: boolean;
 }
 
@@ -411,8 +410,6 @@ function StockInFormModal({
   onSave,
   suppliers,
   spareparts,
-  vehicles,
-  drivers,
   isLoading,
 }: StockInFormModalProps) {
   const [formData, setFormData] = useState({
@@ -423,8 +420,6 @@ function StockInFormModal({
     buy_price: 0,
     invoice_number: '',
     notes: '',
-    vehicle_id: '',
-    driver_id: '',
   });
 
   useEffect(() => {
@@ -438,8 +433,6 @@ function StockInFormModal({
           buy_price: editData.buy_price || 0,
           invoice_number: editData.invoice_number || '',
           notes: editData.notes || '',
-          vehicle_id: editData.vehicle_id || '',
-          driver_id: editData.driver_id || '',
         });
       } else {
         setFormData({
@@ -450,8 +443,6 @@ function StockInFormModal({
           buy_price: 0,
           invoice_number: '',
           notes: '',
-          vehicle_id: '',
-          driver_id: '',
         });
       }
     }
@@ -459,70 +450,100 @@ function StockInFormModal({
 
   const selectedSparepart = spareparts.find((s) => s.id === formData.sparepart_id);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave({
-      ...formData,
-      quantity: Number(formData.quantity),
-      buy_price: Number(formData.buy_price),
-    });
-  };
+const handleSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={mode === 'edit' ? 'Edit Barang Masuk' : 'Tambah Barang Masuk'}
-      size="lg"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <Input
-            label="Tanggal"
-            type="date"
-            value={formData.date}
-            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-            required
-          />
-          <Select
-            label="Supplier"
-            options={[
-              { value: '', label: 'Pilih Supplier' },
-              ...suppliers.map((s) => ({ value: s.id, label: s.name })),
-            ]}
-            value={formData.supplier_id}
-            onChange={(e) => setFormData({ ...formData, supplier_id: e.target.value })}
-            required
-          />
-        </div>
+  onSave({
+    date: formData.date,
+    supplier_id: formData.supplier_id,
+    sparepart_id: formData.sparepart_id,
+    quantity: Number(formData.quantity),
+    buy_price: Number(formData.buy_price),
+    invoice_number: formData.invoice_number || null,
+    notes: formData.notes || null,
+  });
+};
 
-        <SearchableSelect
-          label="Sparepart"
-          options={spareparts.map((s) => ({ value: s.id, label: `${s.code} - ${s.name}` }))}
-          value={formData.sparepart_id}
-          onChange={(val) => {
-            const sparepart = spareparts.find((s) => s.id === val);
+return (
+  <Modal
+    isOpen={isOpen}
+    onClose={onClose}
+    title={mode === 'edit' ? 'Edit Barang Masuk' : 'Tambah Barang Masuk'}
+    size="lg"
+  >
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Tanggal & Supplier */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Input
+          label="Tanggal"
+          type="date"
+          value={formData.date}
+          onChange={(e) =>
             setFormData({
               ...formData,
-              sparepart_id: val,
-              buy_price: sparepart?.buy_price || 0,
-            });
-          }}
-          placeholder="Cari dan pilih sparepart..."
-          searchPlaceholder="Ketik kode atau nama barang..."
+              date: e.target.value,
+            })
+          }
           required
         />
 
-        {selectedSparepart && (
-          <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-            <div className="flex justify-between text-sm">
-              <span className="text-gray-500">Stok Saat Ini:</span>
-              <span className="font-medium">
-                {selectedSparepart.current_stock} {selectedSparepart.unit}
-              </span>
-            </div>
+        <Select
+          label="Supplier"
+          options={[
+            { value: '', label: 'Pilih Supplier' },
+            ...suppliers.map((s) => ({
+              value: s.id,
+              label: s.name,
+            })),
+          ]}
+          value={formData.supplier_id}
+          onChange={(e) =>
+            setFormData({
+              ...formData,
+              supplier_id: e.target.value,
+            })
+          }
+          required
+        />
+      </div>
+      
+
+      {/* Sparepart */}
+      <SearchableSelect
+        label="Sparepart"
+        options={spareparts.map((s) => ({
+          value: s.id,
+          label: `${s.code} - ${s.name}`,
+        }))}
+        value={formData.sparepart_id}
+        onChange={(val) => {
+          const sparepart = spareparts.find((s) => s.id === val);
+
+          setFormData({
+            ...formData,
+            sparepart_id: val,
+            buy_price: sparepart?.buy_price || 0,
+          });
+        }}
+        placeholder="Cari dan pilih sparepart..."
+        searchPlaceholder="Ketik kode atau nama barang..."
+        required
+      />
+
+      {/* Informasi stok */}
+      {selectedSparepart && (
+        <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+          <div className="flex justify-between text-sm">
+            <span className="text-gray-500">
+              Stok Saat Ini:
+            </span>
+
+            <span className="font-medium">
+              {selectedSparepart.current_stock} {selectedSparepart.unit}
+            </span>
           </div>
-        )}
+        </div>
+      )}
 
         <div className="grid grid-cols-3 gap-4">
           <Input
@@ -547,56 +568,48 @@ function StockInFormModal({
           />
         </div>
 
-        {/* Vehicle & Driver */}
-        <div className="grid grid-cols-2 gap-4">
-          <Select
-            label="Nopol / Kendaraan"
-            options={[
-              { value: '', label: 'Pilih Kendaraan' },
-              ...vehicles.map((v) => ({
-                value: v.id,
-                label: `${v.police_number} - ${v.truck_brand || ''}`,
-              })),
-            ]}
-            value={formData.vehicle_id}
-            onChange={(e) => setFormData({ ...formData, vehicle_id: e.target.value })}
-          />
-          <Select
-            label="Supir"
-            options={[
-              { value: '', label: 'Pilih Supir' },
-              ...drivers.map((d) => ({ value: d.id, label: d.name })),
-            ]}
-            value={formData.driver_id}
-            onChange={(e) => setFormData({ ...formData, driver_id: e.target.value })}
-          />
-        </div>
+<div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+  <div className="flex justify-between items-center">
+    <span className="text-sm text-gray-600 dark:text-gray-400">
+      Total:
+    </span>
 
-        <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-gray-600 dark:text-gray-400">Total:</span>
-            <span className="text-xl font-bold text-gray-900 dark:text-gray-100">
-              {formatCurrency(formData.quantity * formData.buy_price)}
-            </span>
-          </div>
-        </div>
+    <span className="text-xl font-bold text-gray-900 dark:text-gray-100">
+      {formatCurrency(formData.quantity * formData.buy_price)}
+    </span>
+  </div>
+</div>
 
-        <Input
-          label="Catatan"
-          value={formData.notes}
-          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-          placeholder="Catatan tambahan (opsional)"
-        />
+<Input
+  label="Catatan"
+  value={formData.notes}
+  onChange={(e) =>
+    setFormData({
+      ...formData,
+      notes: e.target.value,
+    })
+  }
+  placeholder="Catatan tambahan (opsional)"
+/>
 
-        <div className="flex justify-end gap-2 pt-4">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Batal
-          </Button>
-          <Button type="submit" isLoading={isLoading} disabled={!formData.sparepart_id}>
-            {mode === 'edit' ? 'Perbarui' : 'Simpan'}
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
+      <div className="flex justify-end gap-2 pt-4">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+        >
+          Batal
+        </Button>
+
+        <Button
+          type="submit"
+          isLoading={isLoading}
+          disabled={!formData.sparepart_id}
+        >
+          {mode === 'edit' ? 'Perbarui' : 'Simpan'}
+        </Button>
+      </div>
+    </form>
+  </Modal>
+);
 }
