@@ -48,11 +48,22 @@ import { exportToExcelWithHeader, exportToCSVWithHeader } from '../../lib/export
 type ReportCategory = 'master' | 'transaksi' | 'monitoring';
 
 type ReportType =
-  | 'spareparts' | 'ban' | 'oli' | 'filter'
-  | 'suppliers' | 'vehicles' | 'drivers'
-  | 'stock-in' | 'stock-out' | 'maintenance'
-  | 'expenses-truck' | 'expenses-operational'
-  | 'audit-trail' | 'online-users' | 'user-activities'
+  | 'spareparts'
+  | 'ban'
+  | 'oli'
+  | 'filter'
+  | 'suppliers'
+  | 'vehicles'
+  | 'drivers'
+  | 'stock-opname' // <- tambahkan ini
+  | 'stock-in'
+  | 'stock-out'
+  | 'maintenance'
+  | 'expenses-truck'
+  | 'expenses-operational'
+  | 'audit-trail'
+  | 'online-users'
+  | 'user-activities'
   | 'monthly-recap';
 
 type PeriodMode = 'harian' | 'mingguan' | 'bulanan' | 'tahunan' | 'rentang-bulan' | 'custom';
@@ -66,24 +77,29 @@ interface ReportOption {
 
 const REPORT_OPTIONS: ReportOption[] = [
   // Master
-  { value: 'spareparts',            label: 'Data Sparepart',          category: 'master',    icon: <Package    className="w-4 h-4" /> },
-  { value: 'ban',                   label: 'Data Ban',                 category: 'master',    icon: <Package    className="w-4 h-4" /> },
-  { value: 'oli',                   label: 'Data Oli',                 category: 'master',    icon: <Package    className="w-4 h-4" /> },
-  { value: 'filter',                label: 'Data Filter',              category: 'master',    icon: <Package    className="w-4 h-4" /> },
-  { value: 'suppliers',             label: 'Data Supplier',            category: 'master',    icon: <TruckIcon  className="w-4 h-4" /> },
-  { value: 'vehicles',              label: 'Data Kendaraan',           category: 'master',    icon: <TruckIcon  className="w-4 h-4" /> },
-  { value: 'drivers',               label: 'Data Sopir',               category: 'master',    icon: <Users      className="w-4 h-4" /> },
+  { value: 'spareparts',            label: 'Data Sparepart',          category: 'master',    icon: <Package className="w-4 h-4" /> },
+  { value: 'ban',                   label: 'Data Ban',                category: 'master',    icon: <Package className="w-4 h-4" /> },
+  { value: 'oli',                   label: 'Data Oli',                category: 'master',    icon: <Package className="w-4 h-4" /> },
+  { value: 'filter',                label: 'Data Filter',             category: 'master',    icon: <Package className="w-4 h-4" /> },
+  { value: 'suppliers',             label: 'Data Supplier',           category: 'master',    icon: <TruckIcon className="w-4 h-4" /> },
+  { value: 'vehicles',              label: 'Data Kendaraan',          category: 'master',    icon: <TruckIcon className="w-4 h-4" /> },
+  { value: 'drivers',               label: 'Data Sopir',              category: 'master',    icon: <Users className="w-4 h-4" /> },
+
+  // Tambahkan ini
+  { value: 'stock-opname',          label: 'Stok Opname',             category: 'master',    icon: <Printer className="w-4 h-4" /> },
+
   // Transaksi
-  { value: 'stock-in',              label: 'Barang Masuk',             category: 'transaksi', icon: <Package    className="w-4 h-4" /> },
-  { value: 'stock-out',             label: 'Barang Keluar',            category: 'transaksi', icon: <Package    className="w-4 h-4" /> },
-  { value: 'maintenance',           label: 'Maintenance',              category: 'transaksi', icon: <Wrench     className="w-4 h-4" /> },
-  { value: 'expenses-truck',        label: 'Pengeluaran Truck',        category: 'transaksi', icon: <DollarSign className="w-4 h-4" /> },
-  { value: 'expenses-operational',  label: 'Pengeluaran Operasional',  category: 'transaksi', icon: <Building2  className="w-4 h-4" /> },
-  { value: 'monthly-recap',         label: 'Rekap Bulanan',            category: 'transaksi', icon: <Calendar   className="w-4 h-4" /> },
+  { value: 'stock-in',              label: 'Barang Masuk',            category: 'transaksi', icon: <Package className="w-4 h-4" /> },
+  { value: 'stock-out',             label: 'Barang Keluar',           category: 'transaksi', icon: <Package className="w-4 h-4" /> },
+  { value: 'maintenance',           label: 'Maintenance',             category: 'transaksi', icon: <Wrench className="w-4 h-4" /> },
+  { value: 'expenses-truck',        label: 'Pengeluaran Truck',       category: 'transaksi', icon: <DollarSign className="w-4 h-4" /> },
+  { value: 'expenses-operational',  label: 'Pengeluaran Operasional', category: 'transaksi', icon: <Building2 className="w-4 h-4" /> },
+  { value: 'monthly-recap',         label: 'Rekap Bulanan',           category: 'transaksi', icon: <Calendar className="w-4 h-4" /> },
+
   // Monitoring
-  { value: 'audit-trail',           label: 'Audit Trail',              category: 'monitoring', icon: <ShieldCheck className="w-4 h-4" /> },
-  { value: 'online-users',          label: 'User Online',              category: 'monitoring', icon: <UserCheck   className="w-4 h-4" /> },
-  { value: 'user-activities',       label: 'Aktivitas User',           category: 'monitoring', icon: <Activity    className="w-4 h-4" /> },
+  { value: 'audit-trail',           label: 'Audit Trail',             category: 'monitoring', icon: <ShieldCheck className="w-4 h-4" /> },
+  { value: 'online-users',          label: 'User Online',             category: 'monitoring', icon: <UserCheck className="w-4 h-4" /> },
+  { value: 'user-activities',       label: 'Aktivitas User',          category: 'monitoring', icon: <Activity className="w-4 h-4" /> },
 ];
 
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -297,6 +313,38 @@ export function ReportsPage() {
           rows: drv.map((d) => [d.name, d.phone||'-', d.license_number||'-', d.status||'Aktif', d.address||'-']),
           summaryValue: drv.length, summaryLabel: 'Total Sopir',
         };
+      case 'stock-opname': {
+  const total = sp.reduce((sum, item) => sum + item.current_stock, 0);
+
+  return {
+    headers: [
+      'Kode',
+      'Nama Sparepart',
+      'Merk',
+      'Supplier',
+      'Stok Sistem',
+      'Stok Fisik',
+      'Selisih',
+      'Keterangan',
+      'Paraf',
+    ],
+
+    rows: sp.map((item) => [
+      item.code,
+      item.name,
+      item.brand || '-',
+      item.supplier?.name || '-',
+      item.current_stock,
+      '',
+      '',
+      '',
+      '',
+    ]),
+
+    summaryValue: total,
+    summaryLabel: 'Total Stok',
+  };
+}
 
       /* ── TRANSAKSI ── */
       case 'stock-in': {
