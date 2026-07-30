@@ -671,8 +671,9 @@ export function ReportsPage() {
           </CardContent>
         </Card>
 
-        {/* Preview table */}
-        <Card>
+{/* Preview table */}
+<div id="print-area">
+  <Card className="print:shadow-none print:border-0 print:bg-white">
           <CardHeader className="print:border-b print:border-gray-300">
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -685,8 +686,8 @@ export function ReportsPage() {
           </CardHeader>
           <CardContent className="p-0">
             {rows.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 print:divide-gray-400 text-sm">
+              <div className="overflow-x-auto print:overflow-visible">
+                <table className="w-full divide-y divide-gray-200 dark:divide-gray-700 print:divide-gray-400 text-sm">
                   <thead className="bg-gray-50 dark:bg-gray-800 print:bg-gray-100">
                     <tr>
                       <th className="px-3 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wide w-10">No</th>
@@ -731,6 +732,7 @@ export function ReportsPage() {
             )}
           </CardContent>
         </Card>
+        </div>
 
         {/* Print action bar (print-only) */}
         <div className="hidden print:block text-xs text-gray-400 text-center pt-4 border-t border-gray-200">
@@ -739,16 +741,232 @@ export function ReportsPage() {
       </div>
 
       {/* Global print styles */}
-      <style>{`
-        @media print {
-          body * { visibility: hidden; }
-          .print\\:block, .print\\:block * { visibility: visible; }
-          #root > * { visibility: visible; }
-          .print\\:hidden { display: none !important; }
-          table { font-size: 11px; }
-          th, td { padding: 4px 6px !important; }
-        }
-      `}</style>
+<style>{`
+@media print {
+
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body{
+    margin:0 !important;
+    padding:0 !important;
+    background:#fff !important;
+    color:#000 !important;
+    font-family:Arial, Helvetica, sans-serif;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+
+  body *{
+    visibility:hidden;
+  }
+
+  .print\\:block,
+  .print\\:block *,
+  #print-area,
+  #print-area *{
+    visibility:visible;
+  }
+
+  .print\\:hidden{
+    display:none !important;
+  }
+
+  #print-area{
+    position:absolute;
+    top:110px;
+    left:0;
+    width:100%;
+    background:#fff !important;
+    overflow:visible !important;
+  }
+
+  .overflow-x-auto{
+    overflow:visible !important;
+  }
+
+  /* ===== HILANGKAN DARK MODE ===== */
+
+  .dark,
+  .dark *,
+  [class*="dark:"]{
+    background:#fff !important;
+    color:#000 !important;
+  }
+
+  .bg-gray-900,
+  .bg-gray-800,
+  .bg-gray-700,
+  .bg-slate-900,
+  .bg-slate-800,
+  .bg-slate-700,
+  .bg-neutral-900,
+  .bg-neutral-800,
+  .bg-neutral-700,
+  .bg-black{
+    background:#fff !important;
+  }
+
+  .text-white,
+  .text-gray-100,
+  .text-gray-200,
+  .text-gray-300{
+    color:#000 !important;
+  }
+
+  .divide-gray-700,
+  .divide-gray-800{
+    border-color:#999 !important;
+  }
+
+  /* ===== CARD ===== */
+
+  .shadow,
+  .shadow-sm,
+  .shadow-md,
+  .shadow-lg,
+  .shadow-xl{
+    box-shadow:none !important;
+  }
+
+  .rounded,
+  .rounded-md,
+  .rounded-lg,
+  .rounded-xl{
+    border-radius:0 !important;
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    table-layout:auto;
+    font-size:10px;
+    background:#fff !important;
+  }
+
+  thead{
+    display:table-header-group;
+  }
+
+  tfoot{
+    display:table-footer-group;
+  }
+
+  tbody tr{
+    page-break-inside:avoid;
+    break-inside:avoid;
+  }
+
+  th{
+    background:#f3f4f6 !important;
+    color:#000 !important;
+    border:1px solid #666 !important;
+    padding:7px 6px;
+    font-size:10px;
+    font-weight:bold;
+    text-transform:uppercase;
+    white-space:nowrap;
+    text-align:center;
+  }
+
+  td{
+    background:#fff !important;
+    color:#000 !important;
+    border:1px solid #999 !important;
+    padding:6px;
+    font-size:9px;
+    vertical-align:middle;
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+
+  tfoot td{
+    background:#f3f4f6 !important;
+    font-weight:bold;
+  }
+
+  /* =======================
+     LEBAR KOLOM
+  ======================= */
+
+  th:first-child,
+  td:first-child{
+    width:35px;
+    text-align:center;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2){
+    width:90px;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3){
+    min-width:180px;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4){
+    width:110px;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5){
+    width:100px;
+  }
+
+  th:nth-child(6),
+  td:nth-child(6){
+    width:120px;
+  }
+
+  th:nth-child(7),
+  td:nth-child(7),
+  th:nth-child(8),
+  td:nth-child(8){
+    width:95px;
+    text-align:right;
+  }
+
+  th:nth-child(9),
+  td:nth-child(9){
+    width:55px;
+    text-align:center;
+  }
+
+  th:nth-child(10),
+  td:nth-child(10){
+    width:60px;
+    text-align:center;
+  }
+
+  th:nth-child(11),
+  td:nth-child(11){
+    width:55px;
+    text-align:center;
+  }
+
+  th:nth-child(12),
+  td:nth-child(12){
+    width:70px;
+    text-align:center;
+  }
+
+  th:nth-child(13),
+  td:nth-child(13){
+    width:110px;
+    text-align:right;
+  }
+
+  img{
+    max-width:100%;
+  }
+
+}
+`}</style>
     </>
   );
 }
